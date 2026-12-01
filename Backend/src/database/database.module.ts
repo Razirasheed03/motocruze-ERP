@@ -16,7 +16,11 @@ export class DatabaseModule implements OnApplicationBootstrap {
     private readonly accountsService: AccountsService,
   ) {}
 
-  async onApplicationBootstrap(): Promise<void> {
+  onApplicationBootstrap(): void {
+    void this.seedDefaults();
+  }
+
+  private async seedDefaults(): Promise<void> {
     try {
       await this.branchesService.seedBranches();
       await this.profitRulesService.seedDefaultRules();
