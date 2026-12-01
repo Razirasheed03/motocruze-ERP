@@ -15,6 +15,11 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UserDocument } from '../users/schemas/user.schema';
 import { Public } from '../common/decorators/public.decorator';
+import {
+  AUTH_COOKIE_MAX_AGE_MS,
+  AUTH_COOKIE_NAME,
+  getAuthCookieOptions,
+} from './auth.cookies';
 
 interface GoogleUser {
   googleId: string;
@@ -50,20 +55,18 @@ export class AuthController {
     @Res() res: Response,
   ): Promise<void> {
     const googleUser = req.user as GoogleUser;
-    const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:3000';
+    const frontendUrl = (process.env.FRONTEND_URL ?? 'http://localhost:3000')
+      .split(',')[0]
+      .trim()
+      .replace(/\/+$/, '');
 
     try {
       const user = await this.authService.validateGoogleUser(googleUser);
       const token = this.authService.generateJwt(user);
 
-      const isProd = process.env.NODE_ENV === 'production';
-
-      res.cookie('motocruze_token', token, {
-        httpOnly: true,
-        secure: isProd,
-        sameSite: isProd ? 'none' : 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-        path: '/',
+      res.cookie(AUTH_COOKIE_NAME, token, {
+        ...getAuthCookieOptions(req),
+        maxAge: AUTH_COOKIE_MAX_AGE_MS,
       });
 
       res.redirect(`${frontendUrl}/dashboard`);
@@ -88,33 +91,21 @@ export class AuthController {
   }
 
   /**
-   * Logout: clear the cookie.
+   * Logout: clear the cookie using matching attributes.
    */
   @HttpCode(HttpStatus.OK)
   @Post('logout')
   @UseGuards(JwtAuthGuard)
-  logoutPost(@Res({ passthrough: true }) res: Response) {
-    const isProd = process.env.NODE_ENV === 'production';
-    res.clearCookie('motocruze_token', {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
-      path: '/',
-    });
+  logoutPost(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    res.clearCookie(AUTH_COOKIE_NAME, getAuthCookieOptions(req));
     return { message: 'Logged out successfully.' };
   }
 
   @HttpCode(HttpStatus.OK)
   @Get('logout')
   @UseGuards(JwtAuthGuard)
-  logout(@Res({ passthrough: true }) res: Response) {
-    const isProd = process.env.NODE_ENV === 'production';
-    res.clearCookie('motocruze_token', {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
-      path: '/',
-    });
+  logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    res.clearCookie(AUTH_COOKIE_NAME, getAuthCookieOptions(req));
     return { message: 'Logged out successfully.' };
   }
 }
