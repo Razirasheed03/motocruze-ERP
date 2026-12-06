@@ -3,7 +3,7 @@ import type { CookieOptions, Request } from 'express';
 export const AUTH_COOKIE_NAME = 'motocruze_token';
 export const AUTH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-export function isCrossSiteHttpsAuth(
+export function isHttpsAuth(
   req?: Pick<Request, 'secure' | 'headers'>,
 ): boolean {
   if (process.env.NODE_ENV === 'production') {
@@ -29,11 +29,11 @@ export function isCrossSiteHttpsAuth(
 export function getAuthCookieOptions(
   req?: Pick<Request, 'secure' | 'headers'>,
 ): CookieOptions {
-  const crossSiteHttps = isCrossSiteHttpsAuth(req);
+  const secure = isHttpsAuth(req);
   return {
     httpOnly: true,
-    secure: crossSiteHttps,
-    sameSite: crossSiteHttps ? 'none' : 'lax',
+    secure,
+    sameSite: 'lax',
     path: '/',
   };
 }

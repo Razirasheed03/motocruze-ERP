@@ -77,6 +77,9 @@ export function ReceiptUpload({
     setUploading(true);
     try {
       const prepared = await compressImageIfNeeded(file);
+      if (prepared.size > 4 * 1024 * 1024) {
+        throw new Error('File is too large (max 4 MB for upload).');
+      }
       const uploaded = await uploadReceiptFile(prepared);
       onChange(uploaded.url);
     } catch (err) {

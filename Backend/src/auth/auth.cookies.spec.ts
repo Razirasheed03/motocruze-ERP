@@ -6,14 +6,14 @@ const loadModule = createRequire(`${process.cwd()}/package.json`);
 const {
   AUTH_COOKIE_NAME,
   getAuthCookieOptions,
-  isCrossSiteHttpsAuth,
+  isHttpsAuth,
 } = loadModule('./dist/auth/auth.cookies.js') as typeof import('./auth.cookies');
 const { AuthController } = loadModule(
   './dist/auth/auth.controller.js',
 ) as typeof import('./auth.controller');
 
-describe('Auth Cookie Options & Logout', () => {
-  it('uses SameSite=None, Secure, HttpOnly, Path=/ and no domain in production', () => {
+describe('Auth Cookie Options & Logout (Same-Origin Proxy)', () => {
+  it('uses SameSite=Lax, Secure, HttpOnly, Path=/ and no domain in production', () => {
     const prevNodeEnv = process.env.NODE_ENV;
     const prevFrontend = process.env.FRONTEND_URL;
     try {
@@ -23,7 +23,7 @@ describe('Auth Cookie Options & Logout', () => {
       const opts = getAuthCookieOptions();
       assert.equal(opts.httpOnly, true);
       assert.equal(opts.secure, true);
-      assert.equal(opts.sameSite, 'none');
+      assert.equal(opts.sameSite, 'lax');
       assert.equal(opts.path, '/');
       assert.equal(opts.domain, undefined);
     } finally {
@@ -32,23 +32,23 @@ describe('Auth Cookie Options & Logout', () => {
     }
   });
 
-  it('uses SameSite=None and Secure when FRONTEND_URL is HTTPS or behind HTTPS proxy', () => {
+  it('uses SameSite=Lax and Secure when FRONTEND_URL is HTTPS or behind HTTPS proxy', () => {
     const prevNodeEnv = process.env.NODE_ENV;
     const prevFrontend = process.env.FRONTEND_URL;
     try {
       process.env.NODE_ENV = 'development';
       process.env.FRONTEND_URL = 'https://motocruze-erp.vercel.app';
-      assert.equal(isCrossSiteHttpsAuth(), true);
+      assert.equal(isHttpsAuth(), true);
       assert.deepEqual(getAuthCookieOptions(), {
         httpOnly: true,
         secure: true,
-        sameSite: 'none',
+        sameSite: 'lax',
         path: '/',
       });
 
       process.env.FRONTEND_URL = 'http://localhost:3000';
       assert.equal(
-        isCrossSiteHttpsAuth({
+        isHttpsAuth({
           secure: false,
           headers: { 'x-forwarded-proto': 'https' },
         }),
@@ -103,7 +103,7 @@ describe('Auth Cookie Options & Logout', () => {
       assert.deepEqual(cleared[0].options, {
         httpOnly: true,
         secure: true,
-        sameSite: 'none',
+        sameSite: 'lax',
         path: '/',
       });
     } finally {
